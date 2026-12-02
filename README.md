@@ -207,8 +207,8 @@ Editable Mermaid source files for all diagrams are in [`diagrams/`](diagrams/).
 5. Wait for the first WordNet download/model build, then verify all five sidebar
    pages. Subsequent interactions reuse the app's resource cache.
 
-The application has not been declared deployed until the Cloud deployment has
-actually completed and its public URL has been checked.
+The deployed application is available at
+[wordnet-ngram-language-modeling-6ysfx9yd6uhe4gc2viqdyb.streamlit.app](https://wordnet-ngram-language-modeling-6ysfx9yd6uhe4gc2viqdyb.streamlit.app/).
 
 ## Updating the project
 
