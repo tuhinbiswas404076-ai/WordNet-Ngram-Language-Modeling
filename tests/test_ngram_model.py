@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from src.ngram_model import WordNetNGramModel
 
@@ -35,6 +36,19 @@ class WordNetNGramModelTests(unittest.TestCase):
         self.assertEqual(predictions[0][0], "animal")
         self.assertGreater(predictions[0][1], predictions[1][1])
         self.assertAlmostEqual(sum(probability for _, probability in predictions), 1.0)
+
+    def test_nltk_prediction_does_not_run_perplexity_comparison(self) -> None:
+        with patch.object(
+            self.model,
+            "nltk_comparison",
+            side_effect=AssertionError("Prediction should not evaluate perplexity."),
+        ):
+            predictions = self.model.predict_next(
+                "a large", "NLTK Laplace (bigram)"
+            )
+
+        self.assertEqual(len(predictions), 5)
+        self.assertTrue(all(score > 0 for _, score in predictions))
 
     def test_generation_rejects_nonpositive_temperature(self) -> None:
         with self.assertRaises(ValueError):

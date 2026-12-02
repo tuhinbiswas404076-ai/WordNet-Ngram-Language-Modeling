@@ -130,6 +130,7 @@ class WordNetNGramModel:
         ] | None = None
         self._nltk_vocab: Vocabulary | None = None
         self._nltk_test_data: list[list[str]] | None = None
+        self._nltk_evaluation: dict[str, float] | None = None
 
     @classmethod
     def from_wordnet(cls) -> WordNetNGramModel:
@@ -233,7 +234,7 @@ class WordNetNGramModel:
             }
         return self._evaluation
 
-    def nltk_comparison(self) -> dict[str, float]:
+    def _ensure_nltk_models(self) -> None:
         if self._nltk_models is None:
             sub_train = self.train_sentences[:20000]
             sub_test = self.test_sentences[:1000]
@@ -267,6 +268,11 @@ class WordNetNGramModel:
             self._nltk_vocab = nltk_vocab
             self._nltk_test_data = testing_data
 
+    def nltk_comparison(self) -> dict[str, float]:
+        self._ensure_nltk_models()
+        if self._nltk_evaluation is not None:
+            return dict(self._nltk_evaluation)
+
         assert self._nltk_models is not None
         assert self._nltk_test_data is not None
         results: dict[str, float] = {}
@@ -276,7 +282,8 @@ class WordNetNGramModel:
                 padded = ["<s>"] + sentence + ["</s>"]
                 ngrams.extend(nltk.ngrams(padded, 2))
             results[name] = language_model.perplexity(ngrams)
-        return results
+        self._nltk_evaluation = results
+        return dict(results)
 
     def predict_next(
         self, text: str, model_name: str, limit: int = 5
@@ -327,7 +334,7 @@ class WordNetNGramModel:
                 if model_name == "NLTK Laplace (bigram)"
                 else "NLTK Kneser-Ney"
             )
-            self.nltk_comparison()
+            self._ensure_nltk_models()
             assert self._nltk_models is not None
             assert self._nltk_vocab is not None
             language_model = self._nltk_models[nltk_name]
