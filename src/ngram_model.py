@@ -129,6 +129,7 @@ class WordNetNGramModel:
             str, Laplace | KneserNeyInterpolated
         ] | None = None
         self._nltk_vocab: Vocabulary | None = None
+        self._nltk_training_data: list[list[str]] | None = None
         self._nltk_test_data: list[list[str]] | None = None
         self._nltk_evaluation: dict[str, float] | None = None
 
@@ -234,8 +235,10 @@ class WordNetNGramModel:
             }
         return self._evaluation
 
-    def _ensure_nltk_models(self) -> None:
-        if self._nltk_models is None:
+    def _ensure_nltk_models(
+        self, model_names: Sequence[str] = ("NLTK Laplace", "NLTK Kneser-Ney")
+    ) -> None:
+        if self._nltk_training_data is None:
             sub_train = self.train_sentences[:20000]
             sub_test = self.test_sentences[:1000]
             sub_frequency = Counter(
@@ -252,21 +255,27 @@ class WordNetNGramModel:
 
             training_data = [to_unk(sentence) for sentence in sub_train]
             testing_data = [to_unk(sentence) for sentence in sub_test]
-            nltk_vocab = Vocabulary(sub_vocab | SPECIAL_TOKENS)
-            model_classes: dict[
-                str, type[Laplace] | type[KneserNeyInterpolated]
-            ] = {
-                "NLTK Laplace": Laplace,
-                "NLTK Kneser-Ney": KneserNeyInterpolated,
-            }
-            self._nltk_models = {}
-            for name, model_class in model_classes.items():
-                train_ngrams, _ = padded_everygram_pipeline(2, training_data)
-                language_model = model_class(2, vocabulary=nltk_vocab)
-                language_model.fit(train_ngrams, nltk_vocab)
-                self._nltk_models[name] = language_model
-            self._nltk_vocab = nltk_vocab
+            self._nltk_training_data = training_data
+            self._nltk_vocab = Vocabulary(sub_vocab | SPECIAL_TOKENS)
             self._nltk_test_data = testing_data
+
+        model_classes: dict[str, type[Laplace] | type[KneserNeyInterpolated]] = {
+            "NLTK Laplace": Laplace,
+            "NLTK Kneser-Ney": KneserNeyInterpolated,
+        }
+        if self._nltk_models is None:
+            self._nltk_models = {}
+        assert self._nltk_training_data is not None
+        assert self._nltk_vocab is not None
+        for name in model_names:
+            if name not in self._nltk_models:
+                model_class = model_classes[name]
+                train_ngrams, _ = padded_everygram_pipeline(
+                    2, self._nltk_training_data
+                )
+                language_model = model_class(2, vocabulary=self._nltk_vocab)
+                language_model.fit(train_ngrams, self._nltk_vocab)
+                self._nltk_models[name] = language_model
 
     def nltk_comparison(self) -> dict[str, float]:
         self._ensure_nltk_models()
@@ -334,7 +343,7 @@ class WordNetNGramModel:
                 if model_name == "NLTK Laplace (bigram)"
                 else "NLTK Kneser-Ney"
             )
-            self._ensure_nltk_models()
+            self._ensure_nltk_models((nltk_name,))
             assert self._nltk_models is not None
             assert self._nltk_vocab is not None
             language_model = self._nltk_models[nltk_name]

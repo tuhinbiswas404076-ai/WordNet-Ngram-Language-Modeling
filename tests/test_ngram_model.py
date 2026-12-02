@@ -49,6 +49,7 @@ class WordNetNGramModelTests(unittest.TestCase):
 
         self.assertEqual(len(predictions), 5)
         self.assertTrue(all(score > 0 for _, score in predictions))
+        self.assertEqual(set(self.model._nltk_models or {}), {"NLTK Laplace"})
 
     def test_generation_rejects_nonpositive_temperature(self) -> None:
         with self.assertRaises(ValueError):
