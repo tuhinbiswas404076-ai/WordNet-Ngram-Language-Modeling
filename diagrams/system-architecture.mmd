@@ -1,0 +1,9 @@
+flowchart LR
+    A[NLTK WordNet] --> B[Preprocess definitions and examples]
+    B --> C[Deterministic 90/10 split]
+    C --> D[Unigram, bigram, trigram counts]
+    D --> E[Laplace and fixed-weight interpolation]
+    D --> F[NLTK bigram Laplace and Kneser-Ney]
+    E --> G[Prediction and text generation]
+    E --> H[Perplexity evaluation]
+    F --> H

@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local data, generated model artifacts, and notebook/runtime state
+nltk_data/
+data/
+models/
+*.pkl
+*.pickle
+*.joblib
+.streamlit/

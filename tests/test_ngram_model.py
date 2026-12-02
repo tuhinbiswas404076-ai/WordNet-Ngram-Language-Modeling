@@ -1,0 +1,49 @@
+import unittest
+
+from src.ngram_model import WordNetNGramModel
+
+
+class WordNetNGramModelTests(unittest.TestCase):
+    def setUp(self) -> None:
+        sentences = [
+            ["a", "small", "animal"],
+            ["a", "small", "bird"],
+            ["a", "large", "animal"],
+            ["a", "large", "bird"],
+            ["a", "small", "animal"],
+            ["a", "large", "animal"],
+            ["a", "small", "bird"],
+            ["a", "large", "bird"],
+            ["a", "small", "animal"],
+            ["a", "large", "animal"],
+        ]
+        self.model = WordNetNGramModel(sentences)
+
+    def test_bigram_laplace_distribution_sums_to_one(self) -> None:
+        probability_sum = sum(
+            self.model.p_bigram_laplace(word, "a") for word in self.model.vocab
+        )
+        self.assertAlmostEqual(probability_sum, 1.0)
+
+    def test_interpolation_uses_notebook_weights(self) -> None:
+        probability = self.model.p_interpolated("small", "<s>", "a")
+        self.assertGreater(probability, 0.0)
+        self.assertLessEqual(probability, 1.0)
+
+    def test_notebook_backoff_returns_ranked_probabilities(self) -> None:
+        predictions = self.model.predict_next("a small", "Notebook count backoff")
+        self.assertEqual(predictions[0][0], "animal")
+        self.assertGreater(predictions[0][1], predictions[1][1])
+        self.assertAlmostEqual(sum(probability for _, probability in predictions), 1.0)
+
+    def test_generation_rejects_nonpositive_temperature(self) -> None:
+        with self.assertRaises(ValueError):
+            self.model.generate("a small", temperature=0)
+
+    def test_perplexity_rejects_empty_data(self) -> None:
+        with self.assertRaises(ValueError):
+            self.model.perplexity([], "unigram")
+
+
+if __name__ == "__main__":
+    unittest.main()

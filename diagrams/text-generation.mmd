@@ -1,0 +1,13 @@
+flowchart TD
+    A[Starting sentence] --> B[Tokenize and map unknown words]
+    B --> C[Look up trigram continuation]
+    C --> D{Candidates available?}
+    D -- No --> E[Look up bigram continuation]
+    D -- Yes --> F[Apply temperature to count weights]
+    E --> G{Candidates available?}
+    G -- No --> H[Stop generation]
+    G -- Yes --> F
+    F --> I[Sample next token]
+    I --> J{End marker or word limit?}
+    J -- Yes --> H
+    J -- No --> C

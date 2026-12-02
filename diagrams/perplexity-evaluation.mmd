@@ -1,0 +1,6 @@
+flowchart TD
+    A[Held-out sentences] --> B[Compute sentence log probabilities]
+    B --> C[Sum log probabilities]
+    C --> D[Count evaluated tokens]
+    D --> E[Perplexity = exp(-total log probability / token count)]
+    E --> F[Compare models and show charts]

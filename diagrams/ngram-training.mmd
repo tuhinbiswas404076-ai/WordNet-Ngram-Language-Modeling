@@ -1,0 +1,10 @@
+flowchart TD
+    A[Training sentences] --> B[Build vocabulary: count at least 2]
+    B --> C[Replace rare words with UNK]
+    C --> D[Add sentence boundary markers]
+    D --> E[Count unigram, bigram, trigram sequences]
+    E --> F[Build context counts]
+    F --> G[Estimate Laplace probabilities]
+    F --> H[Interpolate unigram, bigram, trigram]
+    C --> I[NLTK bigram comparison on 20,000 sentences]
+    I --> J[Laplace and Kneser-Ney]

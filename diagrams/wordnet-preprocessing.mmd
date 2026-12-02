@@ -1,0 +1,11 @@
+flowchart TD
+    A[Iterate WordNet synsets] --> B[Read each definition]
+    A --> C[Read each example]
+    B --> D[Lowercase]
+    C --> D
+    D --> E[Regex tokenize: letters and internal apostrophes]
+    E --> F{At least 3 tokens?}
+    F -- Yes --> G[Keep sentence]
+    F -- No --> H[Discard sentence]
+    G --> I[Seeded shuffle and 90/10 split]
+    I --> J[Map words occurring fewer than twice to UNK]

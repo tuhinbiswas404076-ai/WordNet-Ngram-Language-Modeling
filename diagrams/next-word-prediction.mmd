@@ -1,0 +1,7 @@
+flowchart TD
+    A[User context] --> B[Normalize and tokenize]
+    B --> C[Replace out-of-vocabulary words]
+    C --> D[Select model]
+    D --> E[Score vocabulary candidates]
+    E --> F[Sort by probability]
+    F --> G[Display top five and probabilities]
