@@ -132,6 +132,8 @@ class WordNetNGramModel:
         self._nltk_training_data: list[list[str]] | None = None
         self._nltk_test_data: list[list[str]] | None = None
         self._nltk_evaluation: dict[str, float] | None = None
+        self._nltk_continuation_counts: Counter[str] | None = None
+        self._nltk_continuation_total = 0
 
     @classmethod
     def from_wordnet(cls) -> WordNetNGramModel:
@@ -294,6 +296,66 @@ class WordNetNGramModel:
         self._nltk_evaluation = results
         return dict(results)
 
+    def _kneser_ney_scores(
+        self,
+        language_model: KneserNeyInterpolated,
+        context: tuple[str, ...],
+        limit: int,
+    ) -> dict[str, float]:
+        if self._nltk_continuation_counts is None:
+            continuation_counts: Counter[str] = Counter()
+            for followers in language_model.counts[2].values():
+                continuation_counts.update(
+                    word for word, count in followers.items() if count > 0
+                )
+            self._nltk_continuation_counts = continuation_counts
+            self._nltk_continuation_total = sum(continuation_counts.values())
+
+        assert self._nltk_vocab is not None
+        assert self._nltk_continuation_counts is not None
+        if self._nltk_continuation_total <= 0:
+            raise RuntimeError("The NLTK Kneser-Ney model has no bigram counts.")
+
+        context_counts = language_model.context_counts(context)
+        observed_words = set(context_counts)
+        unseen_words = sorted(
+            (
+                word
+                for word in self._nltk_vocab
+                if word not in observed_words
+            ),
+            key=lambda word: self._nltk_continuation_counts.get(word, 0),
+            reverse=True,
+        )[:limit]
+        candidates = observed_words.union(unseen_words)
+
+        context_total = context_counts.N()
+        if context_total:
+            discount = language_model.estimator.discount
+            gamma = (
+                discount
+                * sum(count > 0 for count in context_counts.values())
+                / context_total
+            )
+        else:
+            discount = 0.0
+            gamma = 1.0
+
+        scores: dict[str, float] = {}
+        for word in self._nltk_vocab:
+            if word in candidates:
+                alpha = (
+                    max(context_counts[word] - discount, 0.0) / context_total
+                    if context_total
+                    else 0.0
+                )
+                continuation_probability = (
+                    self._nltk_continuation_counts.get(word, 0)
+                    / self._nltk_continuation_total
+                )
+                scores[word] = alpha + gamma * continuation_probability
+        return scores
+
     def predict_next(
         self, text: str, model_name: str, limit: int = 5
     ) -> list[tuple[str, float]]:
@@ -347,11 +409,17 @@ class WordNetNGramModel:
             assert self._nltk_models is not None
             assert self._nltk_vocab is not None
             language_model = self._nltk_models[nltk_name]
-            nltk_context = (previous_one,)
-            scores = {
-                word: language_model.score(word, nltk_context)
-                for word in self._nltk_vocab
-            }
+            nltk_context = self._nltk_vocab.lookup((previous_one,))
+            if nltk_name == "NLTK Kneser-Ney":
+                assert isinstance(language_model, KneserNeyInterpolated)
+                scores = self._kneser_ney_scores(
+                    language_model, nltk_context, limit
+                )
+            else:
+                scores = {
+                    word: language_model.score(word, nltk_context)
+                    for word in self._nltk_vocab
+                }
 
         return sorted(scores.items(), key=lambda item: item[1], reverse=True)[:limit]
 

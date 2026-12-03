@@ -51,6 +51,24 @@ class WordNetNGramModelTests(unittest.TestCase):
         self.assertTrue(all(score > 0 for _, score in predictions))
         self.assertEqual(set(self.model._nltk_models or {}), {"NLTK Laplace"})
 
+    def test_kneser_ney_prediction_matches_nltk_scores(self) -> None:
+        predictions = self.model.predict_next(
+            "a small", "NLTK Kneser-Ney (bigram)"
+        )
+        assert self.model._nltk_models is not None
+        assert self.model._nltk_vocab is not None
+        language_model = self.model._nltk_models["NLTK Kneser-Ney"]
+        expected = sorted(
+            (
+                (word, language_model.score(word, ("small",)))
+                for word in self.model._nltk_vocab
+            ),
+            key=lambda item: item[1],
+            reverse=True,
+        )[:5]
+
+        self.assertEqual(predictions, expected)
+
     def test_generation_rejects_nonpositive_temperature(self) -> None:
         with self.assertRaises(ValueError):
             self.model.generate("a small", temperature=0)
